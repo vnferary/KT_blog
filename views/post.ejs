@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title><%= title %></title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a class="brand-link" href="/">
+        <span class="brand-mark sm">KT</span>
+        <span class="brand-text">
+          <strong>KT Group</strong>
+          <small>Truyền thông nội bộ</small>
+        </span>
+      </a>
+      <div class="topbar-actions">
+        <a class="btn btn-ghost btn-sm" href="/">← Danh sách bài</a>
+        <% if (user.isAdmin) { %>
+          <a class="btn btn-primary btn-sm" href="/admin?edit=<%= encodeURIComponent(post.id) %>">Chỉnh sửa</a>
+        <% } %>
+        <button type="button" class="btn btn-ghost btn-sm" id="logoutBtn">Đăng xuất</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container article-wrap">
+    <article class="article-card" data-post-id="<%= post.id %>" data-pinned="<%= post.pinned ? '1' : '0' %>" data-status="<%= post.status %>">
+      <div class="badge-row">
+        <span class="cat-badge"><%= post.category %></span>
+        <% if (post.pinned) { %><span class="pin-badge">Ghim nổi bật</span><% } %>
+        <% if (post.status === 'draft') { %><span class="draft-badge">Bản nháp (chỉ Admin thấy)</span><% } %>
+      </div>
+
+      <h1 class="article-title"><%= post.title %></h1>
+      <p class="article-excerpt"><%= post.excerpt %></p>
+
+      <div class="article-meta">
+        <span><strong><%= post.authorName %></strong><% if (post.authorDept) { %> · <%= post.authorDept %><% } %></span>
+        <span>·</span>
+        <span><%= post.authorCompany || 'KT Group' %></span>
+        <span>·</span>
+        <span><%= formatDateVi(post.publishedAt || post.updatedAt) %></span>
+        <span>·</span>
+        <span><%= post.readMinutes %> phút đọc</span>
+      </div>
+
+      <% if (user.isAdmin) { %>
+        <div class="admin-toolbar">
+          <button type="button" class="btn btn-ghost btn-sm" id="togglePinBtn">
+            <%= post.pinned ? 'Bỏ ghim' : 'Ghim nổi bật' %>
+          </button>
+          <button type="button" class="btn btn-ghost btn-sm" id="toggleStatusBtn">
+            <%= post.status === 'published' ? 'Chuyển sang Nháp' : 'Xuất bản ngay' %>
+          </button>
+          <button type="button" class="btn btn-danger btn-sm" id="deletePostBtn">Xóa bài</button>
+        </div>
+      <% } %>
+
+      <% if (post.coverUrl) { %>
+        <figure class="article-cover">
+          <img src="<%= post.coverUrl %>" alt="<%= post.title %>" />
+        </figure>
+      <% } %>
+
+      <div class="prose"><%- html %></div>
+    </article>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">KT Group (Khang Thịnh) · Blog Truyền thông nội bộ</div>
+  </footer>
+  <script type="module" src="/js/post.js"></script>
+</body>
+</html>

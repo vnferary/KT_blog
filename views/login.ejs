@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title><%= title %></title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body class="login-body">
+  <main class="login-shell">
+    <section class="login-hero">
+      <div class="brand-lockup">
+        <span class="brand-mark">KT</span>
+        <div>
+          <div class="brand-name">KT Group</div>
+          <div class="brand-sub">Khang Thịnh · Truyền thông nội bộ</div>
+        </div>
+      </div>
+      <h1>Cập nhật mọi câu chuyện &amp; thông báo nội bộ tại một nơi.</h1>
+      <p class="login-desc">
+        Đăng nhập bằng tài khoản Lark công ty của bạn. Quyền <strong>Admin</strong> (đăng bài) và
+        <strong>User</strong> (xem bài) được tự động kiểm tra từ bảng phân quyền Lark Base của
+        <strong>KT Group</strong>.
+      </p>
+      <div class="login-meta">
+        <div>
+          <span class="meta-label">Phân quyền</span>
+          <span class="meta-value">Tài khoản · Trạng thái · Role</span>
+        </div>
+        <div>
+          <span class="meta-label">Trạng thái Base</span>
+          <span class="meta-value <%= baseReady ? 'ok' : 'warn' %>">
+            <%= baseReady ? 'Đã cấu hình' : 'Chưa điền .env' %>
+          </span>
+        </div>
+      </div>
+    </section>
+
+    <section class="login-card">
+      <h2>Chọn phòng ban</h2>
+      <p class="card-hint">Hệ thống sẽ chuyển bạn đến đúng Lark của phòng ban đó:</p>
+
+      <div class="bot-list">
+        <% departments.forEach(function(d) { %>
+          <% if (d.ready) { %>
+            <a class="bot-btn <%= lastDept === d.code ? 'is-last' : '' %>"
+               href="/auth/login?dept=<%= encodeURIComponent(d.code) %>&next=<%= encodeURIComponent(next) %>">
+              <span class="bot-info"><strong><%= d.name %></strong><small><%= d.larkName %></small></span>
+              <span class="bot-badge ready">Đăng nhập</span>
+            </a>
+          <% } else { %>
+            <div class="bot-btn is-disabled">
+              <span class="bot-info"><strong><%= d.name %></strong><small><%= d.larkName || 'Chưa gán Lark' %></small></span>
+              <span class="bot-badge pending">Chưa kết nối</span>
+            </div>
+          <% } %>
+        <% }) %>
+      </div>
+
+      <% if (deptError) { %>
+        <div class="notice notice-warn">Chưa tải được danh sách phòng ban. Vui lòng thử lại sau ít phút hoặc báo HCNS.</div>
+      <% } %>
+      <% if (primaryReady) { %>
+        <p class="card-hint" style="margin-top:16px">
+          Dùng tài khoản Lark chính? <a href="/auth/login?bot=kt-group&next=<%= encodeURIComponent(next) %>">Đăng nhập KT Group</a>
+        </p>
+      <% } %>
+
+      <% if (!baseReady) { %>
+        <div class="notice notice-warn">
+          Bạn chưa điền đủ thông tin 4 bot Lark hoặc <code>BASE_TOKEN</code> / <code>TABLE_ACCOUNTS</code>
+          trong file <code>.env</code>. Xem hướng dẫn tại <code>README.md</code> và mẫu <code>.env.example</code>.
+        </div>
+      <% } %>
+
+      <% if (allowDevLogin) { %>
+        <div class="dev-box">
+          <div class="dev-title">Chế độ xem thử cục bộ (ALLOW_DEV_LOGIN=true)</div>
+          <div class="dev-actions">
+            <form method="post" action="/auth/dev-login">
+              <input type="hidden" name="role" value="admin" />
+              <input type="hidden" name="next" value="<%= next %>" />
+              <button type="submit" class="btn btn-primary btn-sm">Vào thử quyền Admin</button>
+            </form>
+            <form method="post" action="/auth/dev-login">
+              <input type="hidden" name="role" value="user" />
+              <input type="hidden" name="next" value="<%= next %>" />
+              <button type="submit" class="btn btn-ghost btn-sm">Vào thử quyền User</button>
+            </form>
+          </div>
+        </div>
+      <% } %>
+    </section>
+  </main>
+</body>
+</html>

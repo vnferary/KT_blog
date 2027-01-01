@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title><%= title %></title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a class="brand-link" href="/">
+        <span class="brand-mark sm">KT</span>
+        <span class="brand-text">
+          <strong>KT Group</strong>
+          <small>Truyền thông nội bộ</small>
+        </span>
+      </a>
+
+      <form class="search-form" action="/" method="get" id="searchForm">
+        <input type="search" name="q" value="<%= q %>" placeholder="Tìm bài viết, thông báo, tác giả..." aria-label="Tìm kiếm bài viết" />
+        <% if (activeCat && activeCat !== 'Tất cả') { %>
+          <input type="hidden" name="category" value="<%= activeCat %>" />
+        <% } %>
+      </form>
+
+      <div class="topbar-actions">
+        <% if (user.isAdmin) { %>
+          <a class="btn btn-primary btn-sm" href="/admin">+ Đăng bài</a>
+        <% } %>
+        <div class="user-pill">
+          <div class="user-avatar">
+            <% if (user.avatar) { %>
+              <img src="<%= user.avatar %>" alt="<%= user.name %>" />
+            <% } else { %>
+              <%= (user.name || 'U').slice(0, 1).toUpperCase() %>
+            <% } %>
+          </div>
+          <div class="user-meta">
+            <span class="user-name"><%= user.name %></span>
+            <span class="role-tag <%= user.isAdmin ? 'is-admin' : 'is-user' %>">
+              <%= user.isAdmin ? 'Admin' : 'User' %> · <%= user.botLabel || 'KT Group' %>
+            </span>
+          </div>
+        </div>
+        <button type="button" class="btn btn-ghost btn-sm" id="logoutBtn">Đăng xuất</button>
+      </div>
+    </div>
+  </header>
+
+  <% if (user.isDevPreview) { %>
+    <div class="preview-banner">
+      Đang ở chế độ <strong>xem thử cục bộ</strong> với quyền <strong><%= user.isAdmin ? 'Admin' : 'User' %></strong>. Tắt <code>ALLOW_DEV_LOGIN=false</code> khi chạy thật.
+    </div>
+  <% } %>
+
+  <main class="container page-main">
+    <section class="feed-header">
+      <div>
+        <h1>Bản tin nội bộ</h1>
+        <p class="muted">
+          <%= user.isAdmin
+            ? 'Bạn có quyền Admin: xem được cả bài đã xuất bản và bản nháp, có thể đăng và quản lý bài.'
+            : 'Bạn đang ở quyền User: xem toàn bộ tin tức và thông báo đã xuất bản.' %>
+        </p>
+      </div>
+      <div class="cat-pills" role="tablist" aria-label="Chuyên mục">
+        <% categories.forEach(function(cat) { %>
+          <a class="pill <%= activeCat === cat ? 'is-active' : '' %>"
+             href="/?category=<%= encodeURIComponent(cat) %><%= q ? '&q=' + encodeURIComponent(q) : '' %>"><%= cat %></a>
+        <% }) %>
+      </div>
+    </section>
+
+    <% if (!posts.length) { %>
+      <div class="empty-state">
+        <h3>Chưa có bài viết nào phù hợp</h3>
+        <p class="muted">Thử đổi từ khóa hoặc chọn chuyên mục khác.</p>
+        <% if (user.isAdmin) { %>
+          <a class="btn btn-primary" href="/admin">Viết bài đầu tiên</a>
+        <% } %>
+      </div>
+    <% } else { %>
+      <% const hero = posts[0]; const rest = posts.slice(1); %>
+      <article class="hero-card">
+        <a class="hero-media" href="/bai-viet/<%= encodeURIComponent(hero.slug) %>">
+          <% if (hero.coverUrl) { %>
+            <img src="<%= hero.coverUrl %>" alt="<%= hero.title %>" />
+          <% } else { %>
+            <div class="cover-placeholder cat-bg">
+              <span><%= hero.category %></span>
+            </div>
+          <% } %>
+        </a>
+        <div class="hero-content">
+          <div class="badge-row">
+            <span class="cat-badge"><%= hero.category %></span>
+            <% if (hero.pinned) { %><span class="pin-badge">Ghim nổi bật</span><% } %>
+            <% if (hero.status === 'draft') { %><span class="draft-badge">Bản nháp</span><% } %>
+          </div>
+          <h2><a href="/bai-viet/<%= encodeURIComponent(hero.slug) %>"><%= hero.title %></a></h2>
+          <p class="excerpt"><%= hero.excerpt %></p>
+          <div class="post-meta">
+            <span><%= hero.authorName %></span>
+            <span>·</span>
+            <span><%= formatDateVi(hero.publishedAt || hero.updatedAt) %></span>
+            <span>·</span>
+            <span><%= hero.readMinutes %> phút đọc</span>
+          </div>
+          <div class="hero-actions">
+            <a class="btn btn-primary btn-sm" href="/bai-viet/<%= encodeURIComponent(hero.slug) %>">Đọc bài</a>
+            <% if (user.isAdmin) { %>
+              <a class="btn btn-ghost btn-sm" href="/admin?edit=<%= encodeURIComponent(hero.id) %>">Chỉnh sửa</a>
+            <% } %>
+          </div>
+        </div>
+      </article>
+
+      <% if (rest.length) { %>
+        <section class="post-grid">
+          <% rest.forEach(function(post) { %>
+            <article class="post-card">
+              <a class="card-media" href="/bai-viet/<%= encodeURIComponent(post.slug) %>">
+                <% if (post.coverUrl) { %>
+                  <img src="<%= post.coverUrl %>" alt="<%= post.title %>" loading="lazy" />
+                <% } else { %>
+                  <div class="cover-placeholder sm"><span><%= post.category %></span></div>
+                <% } %>
+              </a>
+              <div class="card-body">
+                <div class="badge-row">
+                  <span class="cat-badge"><%= post.category %></span>
+                  <% if (post.pinned) { %><span class="pin-badge">Ghim</span><% } %>
+                  <% if (post.status === 'draft') { %><span class="draft-badge">Bản nháp</span><% } %>
+                </div>
+                <h3><a href="/bai-viet/<%= encodeURIComponent(post.slug) %>"><%= post.title %></a></h3>
+                <p class="excerpt"><%= post.excerpt %></p>
+                <div class="post-meta">
+                  <span><%= post.authorName %></span>
+                  <span>·</span>
+                  <span><%= formatDateVi(post.publishedAt || post.updatedAt) %></span>
+                  <span>·</span>
+                  <span><%= post.readMinutes %> phút</span>
+                </div>
+              </div>
+            </article>
+          <% }) %>
+        </section>
+      <% } %>
+    <% } %>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">KT Group (Khang Thịnh) · Blog Truyền thông nội bộ</div>
+  </footer>
+  <script type="module" src="/js/app.js"></script>
+</body>
+</html>

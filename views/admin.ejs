@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title><%= title %></title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a class="brand-link" href="/">
+        <span class="brand-mark sm">KT</span>
+        <span class="brand-text">
+          <strong>KT Group</strong>
+          <small>Quản trị & Đăng bài</small>
+        </span>
+      </a>
+      <div class="topbar-actions">
+        <a class="btn btn-ghost btn-sm" href="/">← Xem trang blog</a>
+        <div class="user-pill">
+          <div class="user-meta">
+            <span class="user-name"><%= user.name %></span>
+            <span class="role-tag is-admin">Admin</span>
+          </div>
+        </div>
+        <button type="button" class="btn btn-ghost btn-sm" id="logoutBtn">Đăng xuất</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container page-main admin-layout">
+    <section class="admin-panel">
+      <div class="panel-head">
+        <h1 id="editorHeading"><%= editingPost ? 'Chỉnh sửa bài viết' : 'Đăng bài mới' %></h1>
+        <% if (editingPost) { %>
+          <a class="btn btn-ghost btn-sm" href="/admin">+ Viết bài mới</a>
+        <% } %>
+      </div>
+
+      <form id="postForm" data-edit-id="<%= editingPost ? editingPost.id : '' %>">
+        <div class="field">
+          <label for="title">Tiêu đề *</label>
+          <input id="title" name="title" type="text" required maxlength="180"
+                 value="<%= editingPost ? editingPost.title : '' %>" placeholder="Ví dụ: Thông báo lịch nghỉ lễ & tổng kết Quý 1" />
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="category">Chuyên mục</label>
+            <select id="category" name="category">
+              <% categories.forEach(function(cat) { %>
+                <option value="<%= cat %>" <%= editingPost && editingPost.category === cat ? 'selected' : '' %>><%= cat %></option>
+              <% }) %>
+            </select>
+          </div>
+          <div class="field">
+            <label for="status">Trạng thái</label>
+            <select id="status" name="status">
+              <option value="published" <%= !editingPost || editingPost.status === 'published' ? 'selected' : '' %>>Đã xuất bản (User xem được)</option>
+              <option value="draft" <%= editingPost && editingPost.status === 'draft' ? 'selected' : '' %>>Bản nháp (chỉ Admin xem)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="excerpt">Tóm tắt ngắn</label>
+          <textarea id="excerpt" name="excerpt" rows="2" maxlength="400"
+                    placeholder="Tự động trích từ nội dung nếu để trống..."><%= editingPost ? editingPost.excerpt : '' %></textarea>
+        </div>
+
+        <div class="field">
+          <span class="field-label">Ảnh bìa</span>
+          <div class="cover-preview" id="coverPreview">
+            <img id="coverImg" alt="Ảnh bìa xem trước" hidden />
+            <span id="coverEmpty">Chưa có ảnh bìa</span>
+          </div>
+          <div class="cover-actions">
+            <label class="btn btn-ghost btn-sm file-btn">
+              <span id="coverPickText">Tải ảnh bìa</span>
+              <input type="file" id="coverFile" accept="image/png,image/jpeg,image/webp,image/gif" hidden />
+            </label>
+            <button type="button" class="btn btn-ghost btn-sm" id="coverRemove" hidden>Bỏ ảnh</button>
+            <details class="cover-link">
+              <summary>Dùng link ảnh</summary>
+              <input id="coverUrl" name="coverUrl" type="text" aria-label="Link ảnh bìa"
+                     value="<%= editingPost ? editingPost.coverUrl : '' %>" placeholder="https://..." />
+            </details>
+          </div>
+        </div>
+
+        <div class="field checkbox-row">
+          <label>
+            <input type="checkbox" id="pinned" name="pinned" <%= editingPost && editingPost.pinned ? 'checked' : '' %> />
+            Ghim bài nổi bật lên đầu trang
+          </label>
+        </div>
+
+        <div class="field">
+          <div class="editor-tabs">
+            <span class="field-label" id="contentLabel">Nội dung (hỗ trợ Markdown) *</span>
+            <label class="btn btn-ghost btn-sm file-btn">
+              Chèn ảnh
+              <input type="file" id="contentImage" accept="image/png,image/jpeg,image/webp,image/gif" hidden />
+            </label>
+            <div class="tab-btns">
+              <button type="button" class="tab-btn is-active" data-tab="write">Soạn thảo</button>
+              <button type="button" class="tab-btn" data-tab="preview">Xem trước</button>
+            </div>
+          </div>
+          <div id="contentEditor" class="content-editor" contenteditable="true" role="textbox" aria-multiline="true" aria-labelledby="contentLabel"
+               data-placeholder="Viết nội dung ở đây. Có thể dán hoặc kéo thả ảnh vào bài."></div>
+          <textarea id="content" name="content" hidden
+                    placeholder="## Tiêu đề phụ&#10;Nội dung bài viết...&#10;&#10;- Ý chính 1&#10;- Ý chính 2"><%= editingPost ? editingPost.content : '' %></textarea>
+          <div id="previewPane" class="prose preview-pane" hidden></div>
+        </div>
+
+        <div id="formFeedback" class="feedback" hidden></div>
+
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary" id="saveBtn">
+            <%= editingPost ? 'Lưu thay đổi' : 'Đăng bài' %>
+          </button>
+          <% if (editingPost) { %>
+            <a class="btn btn-ghost" href="/bai-viet/<%= encodeURIComponent(editingPost.slug) %>">Xem bài</a>
+          <% } %>
+        </div>
+      </form>
+    </section>
+
+    <aside class="admin-side">
+      <section class="side-card">
+        <div class="side-head">
+          <h2>Kiểm tra phân quyền Lark Base</h2>
+          <button type="button" class="btn btn-ghost btn-sm" id="checkBaseBtn">Làm mới</button>
+        </div>
+        <div id="baseSummary" class="base-summary" data-ready="<%= baseReady ? '1' : '0' %>">
+          <% if (!baseReady) { %>
+            <p class="muted small">Chưa điền đủ thông tin bot KT Group, <code>BASE_TOKEN</code> hoặc <code>TABLE_ACCOUNTS</code> trong file <code>.env</code>.</p>
+          <% } else { %>
+            <p class="muted small">Bấm <strong>Làm mới</strong> để kiểm tra số tài khoản Admin/User và cột bắt buộc từ Lark Base.</p>
+          <% } %>
+        </div>
+      </section>
+
+      <section class="side-card">
+        <div class="side-head">
+          <h2>Danh sách bài viết (<%= posts.length %>)</h2>
+        </div>
+        <div class="mini-post-list">
+          <% posts.forEach(function(p) { %>
+            <div class="mini-post">
+              <div>
+                <a class="mini-title" href="/bai-viet/<%= encodeURIComponent(p.slug) %>"><%= p.title %></a>
+                <div class="mini-meta">
+                  <span class="<%= p.status === 'published' ? 'txt-ok' : 'txt-warn' %>">
+                    <%= p.status === 'published' ? 'Xuất bản' : 'Bản nháp' %>
+                  </span>
+                  <% if (p.pinned) { %> · Ghim<% } %>
+                  · <%= formatDateVi(p.publishedAt || p.updatedAt) %>
+                </div>
+              </div>
+              <div class="mini-actions">
+                <a href="/admin?edit=<%= encodeURIComponent(p.id) %>" class="link-btn">Sửa</a>
+                <button type="button" class="link-btn danger" data-delete-id="<%= p.id %>">Xóa</button>
+              </div>
+            </div>
+          <% }) %>
+        </div>
+      </section>
+    </aside>
+  </main>
+
+  <script type="module" src="/js/admin.js"></script>
+</body>
+</html>
